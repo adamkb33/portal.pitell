@@ -26,4 +26,13 @@ describe('SMS campaign contract', () => {
     expect(parseSmsCampaignForm(form).data).toEqual({ name: 'SMS', body: 'Hei {{givenName}}' });
     expectTypeOf<SmsCampaignCreateInput>().toExtend<SmsCampaignCreateRequest>();
   });
+  it('passes on the customers left out, and only real ids', () => {
+    const form = new FormData();
+    form.set('name', 'SMS');
+    form.set('body', 'Hei');
+    form.set('excludedUserIds', '[3,7]');
+    expect(parseSmsCampaignForm(form).data).toEqual({ name: 'SMS', body: 'Hei', excludedUserIds: [3, 7] });
+    form.set('excludedUserIds', '[0]');
+    expect(parseSmsCampaignForm(form).success).toBe(false);
+  });
 });

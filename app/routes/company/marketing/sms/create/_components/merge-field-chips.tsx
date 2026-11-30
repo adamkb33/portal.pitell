@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '~/ui';
-import { MERGE_FIELD_CHIPS, insertMergeField, type MergeFieldElement } from './merge-fields';
+import { MERGE_FIELD_CHIPS, insertMergeField, type MergeFieldElement } from '../_utils/merge-fields';
 
 type MergeFieldChipsProps = {
   /** The last text field the user was writing in. */
@@ -14,8 +14,7 @@ export function MergeFieldChips({ getTarget }: MergeFieldChipsProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" size="sm">
-          <Plus className="h-4 w-4" aria-hidden /> Sett inn kundedetaljer{' '}
-          <ChevronDown className="h-3 w-3" aria-hidden />
+          <Plus className="h-4 w-4" aria-hidden /> Sett inn <ChevronDown className="h-3 w-3" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

@@ -429,7 +429,7 @@ test('the overview leads to E-post and SMS, each with its own campaigns and reci
   await page.goto(`${baseURL}/company/marketing/sms`, { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: 'Ny SMS' }).click();
   await expect(page).toHaveURL(`${baseURL}/company/marketing/sms/create`);
-  await expect(page.getByLabel('Mottakere', { exact: true })).toContainText('2 mottakere');
+  await expect(page.getByRole('list', { name: 'Maler' })).toContainText('Ledige timer');
 
   // Phone: ≡ on the overview and no create button; a channel page has ‹ and its create button above the menu.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -450,36 +450,124 @@ test('the overview leads to E-post and SMS, each with its own campaigns and reci
   await page.setViewportSize({ width: 1280, height: 720 });
 });
 
-test('the admin sends an SMS campaign', async ({ page, context, db }) => {
+test('the admin writes an SMS in three steps, leaves a recipient out and sends it', async ({ page, context, db }) => {
   await signIn(context);
-  await addOptedInCustomers(db, 'SMS', 2);
+  const [ola] = await addOptedInCustomers(db, 'SMS', 3);
+  await addOptedInCustomers(db, 'EMAIL', 1);
+  await page.goto(`${baseURL}/company/marketing/sms/create`, { waitUntil: 'networkidle' });
+  const templates = page.getByRole('list', { name: 'Maler' });
+  const next = page.getByRole('button', { name: 'Velg mottakere' });
+  const name = page.getByLabel('Kampanjenavn', { exact: true });
+  const message = page.getByLabel('Melding', { exact: true });
+  const sidePreview = page.getByRole('complementary', { name: 'Forhåndsvisning' });
 
-  await page.goto(`${baseURL}/company/marketing/sms/create`);
-  await page.getByLabel('Kampanjenavn').fill('Ledige timer fredag');
-  await page.getByLabel('Melding').fill('Hei {{givenName}}! Vi har ledige timer fredag.');
-  await expect(page.getByText('46 / 300')).toBeVisible();
-  const estimate = page.getByRole('status', { name: 'SMS-estimat' });
-  await expect(estimate).toContainText('1 SMS-enhet × 2 mottakere');
-  await expect(estimate).toContainText(/Estimert pris: 2,40\s*kr eks\. mva\./);
-  await page.getByLabel('Melding').fill('😀'.repeat(35));
-  await expect(estimate).toContainText('2 SMS-enheter × 2 mottakere');
-  await expect(estimate).toContainText('Emoji eller spesialtegn');
-  await expect(estimate).toContainText(/Estimert pris: 4,80\s*kr eks\. mva\./);
-  await page.getByLabel('Melding').fill('Hei {{givenName}}! Vi har ledige timer fredag.');
-  await expect(page.getByRole('complementary', { name: 'Forhåndsvisning' })).toContainText(
-    'Hei Ola! Vi har ledige timer fredag.',
+  // 1 Mal: tapping a template goes straight to writing.
+  await expect(page.getByText('1 av 3', { exact: true })).toBeVisible();
+  await templates.getByRole('button', { name: /^Ledige timer/ }).click();
+
+  // 2 Skriv: its own page, with the template's name and text to start from. The SMS comes from Pitell, so the text
+  // starts with the company's name; the preview fills in the merge fields.
+  await expect(page.getByText('2 av 3', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/sms\/create\/write$/);
+  await expect(name).toHaveValue('Ledige timer');
+  await expect(message).toHaveValue(
+    '{{companyName}}: Hei {{givenName}}! Vi har ledige timer denne uken. Bestill på pitell.no',
   );
+  await expect(sidePreview).toContainText('Pitell');
+  await expect(sidePreview).toContainText(/\S: Hei Ola! Vi har ledige timer denne uken\. Bestill på pitell\.no/);
+  await expect(sidePreview).not.toContainText('{{');
+  await expect(sidePreview).toContainText('Avmeld:');
+  await expect(page.getByText(/^1 SMS · \d+ tegn igjen$/)).toBeVisible();
+  await expect(next).toBeEnabled();
 
-  await page.screenshot({ path: 'test-results/marketing-create-desktop.png', fullPage: true });
+  // The bar says what's missing until the SMS is ready, and the count says how long it is.
+  await message.fill('');
+  await expect(next).toBeDisabled();
+  await expect(page.getByText('Skriv en melding', { exact: true })).toBeVisible();
+  await message.fill('Hei {{fornavn}}');
+  await expect(page.getByText('Ukjent flettefelt: {{fornavn}}', { exact: true })).toBeVisible();
+  await expect(next).toBeDisabled();
+  await message.fill('Hei 😀');
+  await expect(page.getByText('Spesialtegn gir 70 tegn per SMS', { exact: true })).toBeVisible();
+  await message.fill('a'.repeat(150));
+  await expect(page.getByText(/^2 SMS · \d+ tegn igjen$/)).toBeVisible();
+  // "Sett inn" writes a merge field where the writing is.
+  await message.fill('Hei ');
+  await page.getByRole('button', { name: 'Sett inn' }).click();
+  await page.getByRole('menuitem', { name: 'Fornavn' }).click();
+  await expect(message).toHaveValue('Hei {{givenName}}');
+  await message.fill('Hei {{givenName}}! Vi har ledige timer fredag.');
+  await name.fill('Ledige timer fredag');
+  await expect(sidePreview).toContainText('Hei Ola! Vi har ledige timer fredag.');
+  await expect(next).toBeEnabled();
+  await page.screenshot({ path: 'test-results/marketing-create-sms-desktop.png', fullPage: true });
+
+  // The unfinished SMS survives a reload and opens where the writing is.
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByText('2 av 3', { exact: true })).toBeVisible();
+  await expect(name).toHaveValue('Ledige timer fredag');
+
+  // Endre mal goes back to Mal (✓ on the one in use); another template keeps the user's name and text.
+  await page.getByRole('button', { name: 'Endre mal' }).click();
+  await expect(page.getByText('1 av 3', { exact: true })).toBeVisible();
+  await expect(templates.getByRole('button', { name: /^Ledige timer/ })).toHaveAttribute('aria-current', 'true');
+  await templates.getByRole('button', { name: /^Tilbud/ }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.getByText('2 av 3', { exact: true })).toBeVisible();
+  await expect(name).toHaveValue('Ledige timer fredag');
+  await expect(message).toHaveValue('Hei {{givenName}}! Vi har ledige timer fredag.');
+
+  // Phone: no bottom menu, up goes to SMS, and Forhåndsvis shows the SMS full screen.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('button', { name: 'Se over og send' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Mobil bunnnavigasjon' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Mobil bunnnavigasjon' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Tilbake til SMS', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.screenshot({ path: 'test-results/marketing-create-mobile.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/marketing-create-sms-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Forhåndsvis' }).click();
+  const previewSheet = page.getByRole('dialog', { name: 'Forhåndsvisning' });
+  await expect(previewSheet).toContainText('Hei Ola! Vi har ledige timer fredag.');
+  await expect(previewSheet).toContainText('Pitell');
+  await page.screenshot({ path: 'test-results/marketing-sms-preview-mobile.png' });
+  await previewSheet.getByRole('button', { name: 'Lukk' }).click();
+  await expect(previewSheet).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Se over og send' }).click();
-  await expect(page.getByRole('alertdialog')).toContainText(/Estimert pris: 2,40\s*kr eks\. mva\./);
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Send', exact: true }).click();
+  // 3 Send: its own page; back goes one step.
+  await next.click();
+  await expect(page.getByText('3 av 3', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/sms\/create\/send$/);
+  await page.goBack();
+  await expect(page.getByText('2 av 3', { exact: true })).toBeVisible();
+  await next.click();
+  await expect(page.getByText('3 av 3', { exact: true })).toBeVisible();
+  const recipients = page.getByRole('region', { name: 'Mottakere' });
+  const price = page.getByRole('region', { name: 'Pris' });
+  await expect(recipients).toContainText('Alle som har sagt ja');
+  await expect(page.getByRole('region', { name: 'SMS-en' })).toContainText('Hei Ola! Vi har ledige timer fredag.');
+  await expect(price).toContainText(/ca\. 3,60\s*kr/);
+  await expect(price).toContainText('3 SMS · eks. mva.');
+  await expect(page.getByRole('button', { name: 'Send til 3 kunder' })).toBeEnabled();
+
+  // "Ikke send til" finds a customer by mobile number; the count and the price follow.
+  const search = recipients.getByRole('combobox', { name: 'Ikke send til' });
+  const leftOut = recipients.getByRole('list', { name: 'Ikke send til' }).getByRole('listitem');
+  await search.fill(ola.address.slice(-6));
+  await expect(recipients.getByRole('listbox', { name: 'Treff' }).getByRole('option')).toHaveCount(1);
+  await search.press('Enter');
+  await expect(leftOut).toHaveCount(1);
+  await expect(price).toContainText(/ca\. 2,40\s*kr/);
+  await expect(page.getByRole('button', { name: 'Send til 2 kunder' })).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: 'test-results/marketing-sms-send-mobile.png', fullPage: true });
+
+  // Desktop: the SMS stands beside the recipients, with Endre.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(sidePreview.getByRole('button', { name: 'Endre SMS-en' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/marketing-sms-send-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Send til 2 kunder' }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText('Send «Ledige timer fredag» til 2 kunder?');
+  await expect(confirm).toContainText(/Ca\. 2,40\s*kr eks\. mva\. Dette kan ikke angres\./);
+  await confirm.getByRole('button', { name: 'Send nå' }).click();
 
   await expect(page).toHaveURL(/\/company\/marketing\/\d+$/);
   const status = page.getByRole('region', { name: 'Status' });
@@ -489,10 +577,11 @@ test('the admin sends an SMS campaign', async ({ page, context, db }) => {
     'Hei {{givenName}}! Vi har ledige timer fredag.',
   );
 
-  const stored = await db.query<{ channel: string; subject: string | null; body: string; sent: string }>(
+  const stored = await db.query<{ channel: string; subject: string | null; body: string; addresses: string[] }>(
     `
       select c.channel, c.subject, c.body,
-             (select count(*) from marketing.marketing_messages m where m.campaign_id = c.id and m.status = 'SENT') as sent
+             array(select m.recipient_address from marketing.marketing_messages m
+                   where m.campaign_id = c.id and m.status = 'SENT') as addresses
       from marketing.marketing_campaigns c
       where c.company_id = 1 and c.name = 'Ledige timer fredag'
     `,
@@ -501,8 +590,15 @@ test('the admin sends an SMS campaign', async ({ page, context, db }) => {
     channel: 'SMS',
     subject: null,
     body: 'Hei {{givenName}}! Vi har ledige timer fredag.',
-    sent: '2',
   });
+  expect(stored.rows[0].addresses).toHaveLength(2);
+  expect(stored.rows[0].addresses).not.toContain(ola.address);
+  // Sent: the draft is gone, and a new SMS starts by choosing a template.
+  await page.goto(`${baseURL}/company/marketing/sms/create`, { waitUntil: 'networkidle' });
+  await expect(page.getByText('1 av 3', { exact: true })).toBeVisible();
+  await templates.getByRole('button', { name: /^Personlig melding/ }).click();
+  await expect(name).toHaveValue('Personlig melding');
+  await expect(message).toHaveValue('{{companyName}}: Hei {{givenName}}! ');
 });
 
 test('the admin cancels a campaign while it is sending', async ({ page, context, db, request }) => {
@@ -560,7 +656,8 @@ test('the admin cancels a campaign while it is sending', async ({ page, context,
   );
   expect(stored.rows[0].status).toBe('CANCELLED');
   expect(stored.rows[0].cancelled_at).not.toBeNull();
-  expect(Number(stored.rows[0].skipped)).toBeGreaterThan(0);
+  const skipped = Number(stored.rows[0].skipped);
+  expect(skipped).toBeGreaterThan(0);
   expect(stored.rows[0].queued).toBe('0');
 
   const recipients = page.getByRole('region', { name: 'Mottakere' });
@@ -570,7 +667,10 @@ test('the admin cancels a campaign while it is sending', async ({ page, context,
   await expect(recipients).toContainText('Side 2 av 2');
   await recipients.getByRole('link', { name: /^Hoppet over \(/ }).click();
   await expect(recipients.getByRole('link', { name: /^Hoppet over \(/ })).toHaveAttribute('aria-current', 'page');
-  await expect(recipients).toContainText('Side 1 av');
+  // How many are skipped depends on how many went out before the cancel, so check against what was stored
+  // (a page holds 25) instead of assuming a second page.
+  await expect(recipients.getByRole('link', { name: `Hoppet over (${skipped})`, exact: true })).toBeVisible();
+  await expect(recipients.getByRole('listitem')).toHaveCount(Math.min(skipped, 25));
   await expect(
     page.getByRole('region', { name: 'Mottakere' }).getByText('Kampanjen ble avbrutt').first(),
   ).toBeVisible();

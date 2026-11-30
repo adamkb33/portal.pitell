@@ -1,11 +1,23 @@
-import type { Route } from './+types/company.marketing.sms.create.route';
-import { SmsCampaignCreatePage } from './sms-campaign-create-page';
-import { createSmsCampaign, loadSmsCampaignCreate } from './sms-campaign.server';
+import { TemplateList } from '../../_create/_components/template-tile';
+import { useSmsDraft } from './_utils/sms-draft-context';
+import { hasOwnText, switchTemplate, type SmsTemplate } from './_utils/sms-flow';
+import { SMS_TEMPLATE_CHOICES } from './_utils/sms-template-choices';
 
-export const loader = ({ request }: Route.LoaderArgs) => loadSmsCampaignCreate(request);
+/** Ny SMS, step 1 Mal: tap a template. Once the user has written something, ✓ marks the one in use. */
+export default function CompanyMarketingSmsCreateRoute() {
+  const { draft, update, goTo } = useSmsDraft();
 
-export const action = ({ request }: Route.ActionArgs) => createSmsCampaign(request);
+  // Changing template keeps the user's text (switchTemplate), so it needs no question.
+  const choose = (template: SmsTemplate) => {
+    update(switchTemplate(draft, template));
+    goTo('write');
+  };
 
-export default function CompanyMarketingSmsCreateRoute({ loaderData, actionData }: Route.ComponentProps) {
-  return <SmsCampaignCreatePage loaderData={loaderData} actionData={actionData} />;
+  return (
+    <TemplateList
+      choices={SMS_TEMPLATE_CHOICES}
+      current={hasOwnText(draft) ? draft.template : null}
+      onChoose={choose}
+    />
+  );
 }

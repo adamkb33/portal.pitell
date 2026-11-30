@@ -3,14 +3,15 @@ import { useRouteLoaderData } from 'react-router';
 import { Eye } from 'lucide-react';
 import type { loader as rootLoader } from '~/routes/root.layout';
 import { Button, FloatingActionBar, FormField, FullScreenSheet, Label, Switch, Textarea } from '~/ui';
-import { ChosenRow, EditButton } from '../_components/chosen-row';
+import { ChosenRow, EditButton } from '../../../_create/_components/chosen-row';
+import { PreviewColumns } from '../../../_create/_components/preview-columns';
+import { TemplateTile } from '../../../_create/_components/template-tile';
 import { EmailPreview } from '../_components/email-preview';
-import { PreviewColumns } from '../_components/preview-columns';
-import { TemplateTile } from '../_components/template-tile';
 import { EMAIL_TEMPLATES } from '../_utils/email-blocks';
 import { CAMPAIGN_LIMITS } from '../_utils/email-campaign.schema';
 import { useEmailDraft } from '../_utils/email-draft-context';
 import { checkDraft, normalizeLink } from '../_utils/email-flow';
+import { emailTemplateChoice } from '../_utils/email-template-choices';
 
 /**
  * Ny e-post, step 2 Skriv: the template (Endre goes back to step 1, which keeps the text), subject, heading, message and
@@ -25,7 +26,7 @@ export default function CompanyMarketingEmailCreateWriteRoute() {
 
   return (
     <PreviewColumns preview={<EmailPreview {...preview} />}>
-      <ChosenRow lead={<TemplateTile template={draft.template} small />} value={template.label}>
+      <ChosenRow lead={<TemplateTile choice={emailTemplateChoice(draft.template)} small />} value={template.label}>
         <EditButton label="Endre mal" onClick={() => goTo('template')} />
       </ChosenRow>
 

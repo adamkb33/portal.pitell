@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 /**
- * Skriv and Send: the step, with the e-mail as it will be sent beside it on desktop. On phones the step opens the
- * preview full screen ("Forhåndsvis") instead.
+ * Skriv and Send in Ny e-post and Ny SMS: the step, with the message as it will be sent beside it on desktop. On phones
+ * the step opens the preview full screen ("Forhåndsvis") instead.
  */
 export function PreviewColumns({ preview, children }: { preview: ReactNode; children: ReactNode }) {
   return (

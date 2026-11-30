@@ -1,4 +1,4 @@
-import type { MERGE_FIELDS } from '../../_create/_schemas/content.schema';
+import type { MERGE_FIELDS } from '../../../_create/_schemas/content.schema';
 
 type MergeField = (typeof MERGE_FIELDS)[number];
 

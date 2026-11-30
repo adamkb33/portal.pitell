@@ -159,6 +159,8 @@
   --color-marketing-email-soft: color-mix(in oklab, var(--color-marketing-email) 7%, var(--color-background));
   --color-marketing-sms: var(--color-tertiary);
   --color-marketing-sms-soft: color-mix(in oklab, var(--color-marketing-sms) 7%, var(--color-background));
+  /* A received text message, as phones draw it (the SMS preview in Ny SMS). */
+  --color-sms-bubble: #e9e9eb;
 
   /* ─── Flash Message Colors ───────────────────── */
   --color-flash-error-bg: #fef2f2;

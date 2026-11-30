@@ -593,6 +593,8 @@ export const COMPANY_ROUTES: RouteBranch[] = [
                 excludeLayout: true,
               },
               {
+                // Three steps like Ny e-post, one route each (Mal is the index), so back goes one step. Every step
+                // is "Ny SMS" in the header and goes up to SMS.
                 id: 'company.marketing.sms.create',
                 href: '/company/marketing/sms/create',
                 label: 'Ny SMS',
@@ -600,7 +602,30 @@ export const COMPANY_ROUTES: RouteBranch[] = [
                 accessType: Access.PRODUCT,
                 companyRoles: [CompanyRole.ADMIN],
                 hidden: true,
-                excludeLayout: true,
+                children: [
+                  {
+                    id: 'company.marketing.sms.create.write',
+                    up: 'company.marketing.sms',
+                    href: '/company/marketing/sms/create/write',
+                    label: 'Ny SMS',
+                    category: BrachCategory.COMPANY,
+                    accessType: Access.PRODUCT,
+                    companyRoles: [CompanyRole.ADMIN],
+                    hidden: true,
+                    excludeLayout: true,
+                  },
+                  {
+                    id: 'company.marketing.sms.create.send',
+                    up: 'company.marketing.sms',
+                    href: '/company/marketing/sms/create/send',
+                    label: 'Ny SMS',
+                    category: BrachCategory.COMPANY,
+                    accessType: Access.PRODUCT,
+                    companyRoles: [CompanyRole.ADMIN],
+                    hidden: true,
+                    excludeLayout: true,
+                  },
+                ],
               },
             ],
           },

@@ -2,12 +2,14 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { Search, Users, X } from 'lucide-react';
 import type { MarketingRecipientDto } from '~/api/generated';
 import { Input, Label, categoryTone, cn } from '~/ui';
-import { recipientInitials, recipientName } from '../../../_utils/recipients';
+import { formatRecipientAddress, type CampaignChannel } from '../../_utils/campaigns';
+import { recipientInitials, recipientName } from '../../_utils/recipients';
 
 const MAX_MATCHES = 6;
 
-const emailOf = (customer: MarketingRecipientDto) =>
-  customer.channels.find((channel) => channel.channel === 'EMAIL')?.address ?? '';
+/** The customer's address on the channel: the e-mail, or the mobile number as "+47 412 34 567". */
+const addressOf = (customer: MarketingRecipientDto, channel: CampaignChannel) =>
+  formatRecipientAddress(customer.channels.find((item) => item.channel === channel)?.address ?? '');
 
 /**
  * Mottakere on Send (approved sketch 2026-11-22, after research: mail tools send to a group and leave people out with
@@ -16,14 +18,16 @@ const emailOf = (customer: MarketingRecipientDto) =>
  * short however many customers there are.
  */
 export function RecipientsCard({
+  channel,
   customers,
   total,
   excludedUserIds,
   onChange,
   disabled = false,
 }: {
+  channel: CampaignChannel;
   customers: MarketingRecipientDto[];
-  /** Everyone who said yes to e-post. */
+  /** Everyone who said yes to the channel. */
   total: number;
   excludedUserIds: number[];
   onChange: (excludedUserIds: number[]) => void;
@@ -55,10 +59,13 @@ export function RecipientsCard({
       .filter(
         (customer) =>
           !excluded.has(customer.userId) &&
-          `${recipientName(customer)} ${emailOf(customer)}`.toLowerCase().includes(term),
+          // A number matches with or without its spaces ("412 34" and "41234").
+          `${recipientName(customer)} ${addressOf(customer, channel)} ${addressOf(customer, channel).replace(/\s/g, '')}`
+            .toLowerCase()
+            .includes(term),
       )
       .sort((a, b) => rank(a) - rank(b));
-  }, [customers, excludedUserIds, term]);
+  }, [channel, customers, excludedUserIds, term]);
   const matches = allMatches.slice(0, MAX_MATCHES);
   const open = term.length > 0;
   const activeIndex = Math.min(active, matches.length - 1);
@@ -145,7 +152,7 @@ export function RecipientsCard({
                   index === activeIndex && 'bg-surface-variant-1',
                 )}
               >
-                <CustomerLine customer={customer} term={term} />
+                <CustomerLine customer={customer} address={addressOf(customer, channel)} term={term} />
               </li>
             ))}
           </ul>
@@ -168,6 +175,7 @@ export function RecipientsCard({
             >
               <CustomerLine
                 customer={customer}
+                address={addressOf(customer, channel)}
                 end={
                   <button
                     type="button"
@@ -188,13 +196,15 @@ export function RecipientsCard({
   );
 }
 
-/** Initials, name and e-mail like the list rows; the line between rows starts at the text. */
+/** Initials, name and address like the list rows; the line between rows starts at the text. */
 function CustomerLine({
   customer,
+  address,
   term = '',
   end,
 }: {
   customer: MarketingRecipientDto;
+  address: string;
   term?: string;
   end?: ReactNode;
 }) {
@@ -214,9 +224,7 @@ function CustomerLine({
           <span className="block truncate text-[15px] leading-5 font-semibold text-text-primary">
             {marked(recipientName(customer), term)}
           </span>
-          <span className="block truncate text-[13px] leading-[18px] text-text-secondary">
-            {marked(emailOf(customer), term)}
-          </span>
+          <span className="block truncate text-[13px] leading-[18px] text-text-secondary">{marked(address, term)}</span>
         </span>
         {end}
       </span>

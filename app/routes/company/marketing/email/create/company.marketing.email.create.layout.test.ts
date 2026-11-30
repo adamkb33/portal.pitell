@@ -50,14 +50,14 @@ describe('new campaign loader', () => {
     mocks.recipients
       .mockResolvedValueOnce({ data: { data: [{ userId: 1 }], meta: { pagination: { totalPages: 2 } } } })
       .mockResolvedValueOnce({ data: { data: [{ userId: 2 }] } });
-    const result = await loader({ request: new Request(url) } as never);
+    const result = await loader();
     expect(result.customers.map((customer) => customer.userId)).toEqual([1, 2]);
     expect(mocks.recipients).toHaveBeenLastCalledWith({ query: { channel: 'EMAIL', page: 1, size: 100 } });
   });
 
   it('returns an error instead of throwing when the counts cannot be loaded', async () => {
     mocks.audienceCount.mockRejectedValue(new Error('Unavailable'));
-    const result = await loader({ request: new Request(url) } as never);
+    const result = await loader();
     expect(result).toMatchObject({ recipients: null, error: 'Unavailable' });
   });
 });

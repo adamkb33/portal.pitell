@@ -804,6 +804,7 @@ export type UnsubscribeInfoDto = {
 export type SmsCampaignCreateRequest = {
   name: string;
   body: string;
+  excludedUserIds?: Array<number>;
 };
 
 export type ApiResponseSmsCampaignDto = {

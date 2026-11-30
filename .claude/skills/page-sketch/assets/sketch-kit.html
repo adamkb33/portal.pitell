@@ -1604,6 +1604,55 @@
     font-size: 18px;
     color: var(--mut);
   }
+  /* An SMS as the customer sees it (2026-11-30) [marketing/sms/create/_components/sms-preview.tsx]:
+     <div class="smsp"><p class="snd"><span class="sav">P</span>Pitell</p><p class="bub">Hei Ola! …
+     <span class="uns">Avmeld: pitell.no/u/…</span></p><p class="tm">Nå</p></div>. The sender is the name the phone
+     shows (the SMS provider's sender, today "Pitell"), the bubble a received message (grey), merge fields filled in. */
+  .pk .smsp {
+    background: #fff;
+    border: 1px solid var(--bd);
+    border-radius: 16px;
+    padding: 14px 14px 18px;
+  }
+  .pk .smsp .snd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pk .smsp .sav {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--strip);
+    color: var(--mut);
+    font-size: 15px;
+  }
+  .pk .smsp .bub {
+    max-width: 85%;
+    background: #e9e9eb;
+    border-radius: 18px 18px 18px 4px;
+    padding: 9px 12px;
+    font-size: 15px;
+    line-height: 1.35;
+    white-space: pre-wrap;
+  }
+  .pk .smsp .uns {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .pk .smsp .tm {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--mut);
+  }
 </style>
 <div class="pk">
   <p class="cap">Desktop</p>

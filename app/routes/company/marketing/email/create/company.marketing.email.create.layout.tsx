@@ -1,36 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import {
   Outlet,
   data,
   useFetcher,
-  useLocation,
   useNavigate,
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
 import type { Route } from './+types/company.marketing.email.create.layout';
-import {
-  CompanyUserEmailCampaignController,
-  CompanyUserMarketingCampaignController,
-  CompanyUserMarketingRecipientController,
-  type MarketingRecipientDto,
-} from '~/api/generated';
+import { CompanyUserEmailCampaignController } from '~/api/generated';
 import { resolveErrorPayload } from '~/lib/api-error';
 import type { FormPageHandle } from '~/lib/routing/create-action';
 import type { loader as rootLoader } from '~/routes/root.layout';
-import { CompanyPageTemplate, Notice, PageNotice, cn } from '~/ui';
-import { defaultEmailDraft, draftEmailBlocks, type EmailDraft } from './_utils/email-blocks';
+import { CompanyPageTemplate, Notice, PageNotice } from '~/ui';
+import { StepProgress } from '../../_create/_components/step-progress';
+import { loadAudience } from '../../_create/_utils/audience.server';
+import { useStepFlow, useStoredDraft } from '../../_create/_utils/step-flow';
+import { draftEmailBlocks } from './_utils/email-blocks';
 import { parseEmailCampaignForm, parseEmailPreviewForm } from './_utils/email-campaign.schema';
 import type { EmailDraftContext } from './_utils/email-draft-context';
-import {
-  EMAIL_STEPS,
-  previewBlocks,
-  readDraft,
-  startStep,
-  stepAt,
-  stepHref,
-  type EmailStep,
-} from './_utils/email-flow';
+import { EMAIL_STEPS, previewBlocks, readDraft, startStep, stepAt, stepHref } from './_utils/email-flow';
 
 /**
  * Ny e-post (approved sketch 2026-11-19) in three steps, one route each: Mal (the index), Skriv and Send. This layout
@@ -41,28 +30,7 @@ export const handle = { formPage: true } satisfies FormPageHandle;
 
 const PREVIEW_DELAY_MS = 600;
 
-export async function loader({ request }: Route.LoaderArgs) {
-  const channel = 'EMAIL' as const;
-
-  try {
-    const response = await CompanyUserMarketingCampaignController.audienceCount({ query: { channel } });
-    const customers: MarketingRecipientDto[] = [];
-    let page = 0;
-    let totalPages = 1;
-    do {
-      const recipients = await CompanyUserMarketingRecipientController.recipients({
-        query: { channel, page, size: 100 },
-      });
-      customers.push(...(recipients.data?.data ?? []));
-      totalPages = recipients.data?.meta?.pagination?.totalPages ?? 1;
-      page += 1;
-    } while (page < totalPages);
-    return { customers, recipients: (response.data?.data?.eligibleCount ?? 0) as number | null, error: null };
-  } catch (error) {
-    const { message } = resolveErrorPayload(error, 'Kunne ikke hente antall mottakere');
-    return { customers: [] as MarketingRecipientDto[], recipients: null, error: message };
-  }
-}
+export const loader = () => loadAudience('EMAIL');
 
 // Moving between the steps keeps the audience already loaded (it pages through every customer); sending reloads it.
 export function shouldRevalidate({ formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -120,18 +88,19 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function CompanyMarketingEmailCreateLayout({ loaderData }: Route.ComponentProps) {
   const company = useRouteLoaderData<typeof rootLoader>('routes/root.layout')?.companyContext;
-  const storageKey = `pitell:marketing:email-draft:${company?.id}`;
-  const [draft, setDraft] = useState<EmailDraft>(() => defaultEmailDraft());
-  const [readyKey, setReadyKey] = useState<string | null>(null);
-  const [storageError, setStorageError] = useState(false);
-  const discarded = useRef(false);
-  const stepHeading = useRef<HTMLHeadingElement>(null);
-  const previewFetcher = useFetcher<EmailCampaignActionResult>();
   const navigate = useNavigate();
-  const location = useLocation();
-  const step = stepAt(location.pathname);
-  const stepIndex = EMAIL_STEPS.findIndex((item) => item.id === step);
-  const ready = readyKey === storageKey;
+  const { step, index, goTo, headingRef } = useStepFlow(EMAIL_STEPS, stepAt, stepHref);
+  // A saved draft opens where the writing is.
+  const { draft, update, ready, storageError, discard } = useStoredDraft(
+    `pitell:marketing:email-draft:${company?.id}`,
+    readDraft,
+    (restored) => {
+      if (stepAt(window.location.pathname) === 'template' && startStep(restored) === 'write') {
+        navigate(stepHref('write'), { replace: true, preventScrollReset: true });
+      }
+    },
+  );
+  const previewFetcher = useFetcher<EmailCampaignActionResult>();
 
   // The preview leaves out what isn't finished yet (an unfinished button), instead of hiding the whole e-mail.
   const shownBlocks = previewBlocks(draftEmailBlocks(draft));
@@ -139,44 +108,6 @@ export default function CompanyMarketingEmailCreateLayout({ loaderData }: Route.
   const previewResult = previewFetcher.data;
   const previewHtml =
     previewResult?.intent === 'preview' && previewResult.signature === signature ? previewResult.previewHtml : null;
-
-  // Restore the unfinished e-mail, and open it where the writing is.
-  useEffect(() => {
-    let raw: string | null = null;
-    try {
-      raw = localStorage.getItem(storageKey);
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-    const restored = readDraft(raw);
-    setDraft(restored);
-    setReadyKey(storageKey);
-    discarded.current = false;
-    if (stepAt(window.location.pathname) === 'template' && startStep(restored) === 'write') {
-      navigate(stepHref('write'), { replace: true, preventScrollReset: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per company, when the flow opens.
-  }, [storageKey]);
-
-  // Each step starts at the top, with focus on its heading so a screen reader hears where it is.
-  const shownStep = useRef(step);
-  useEffect(() => {
-    if (shownStep.current === step) return;
-    shownStep.current = step;
-    window.scrollTo({ top: 0 });
-    stepHeading.current?.focus({ preventScroll: true });
-  }, [step]);
-
-  useEffect(() => {
-    if (!ready || discarded.current) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }, [draft, ready, storageKey]);
 
   // The backend renders the preview, a moment after the last change.
   useEffect(() => {
@@ -191,22 +122,6 @@ export default function CompanyMarketingEmailCreateLayout({ loaderData }: Route.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- signature contains every preview input.
   }, [signature]);
 
-  const discardDraft = useCallback(() => {
-    discarded.current = true;
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* Sending succeeded even if browser storage is unavailable. */
-    }
-  }, [storageKey]);
-
-  // Forward is a new history entry; going back to the step we came from is a real "back", so the history never
-  // loops (Skriv → Send → Endre → Skriv → back would otherwise land on Send again).
-  const goTo = (next: EmailStep) => {
-    if ((location.state as { from?: EmailStep } | null)?.from === next) navigate(-1);
-    else navigate(stepHref(next), { state: { from: step } });
-  };
-
   if (loaderData.error || loaderData.recipients === null)
     return (
       <CompanyPageTemplate title="Ny e-post">
@@ -216,35 +131,17 @@ export default function CompanyMarketingEmailCreateLayout({ loaderData }: Route.
 
   const context: EmailDraftContext = {
     draft,
-    update: (changes) => setDraft((current) => ({ ...current, ...changes })),
+    update,
     goTo,
     preview: { subject: draft.subject, html: previewHtml, pending: previewFetcher.state !== 'idle' },
     customers: loaderData.customers,
     recipients: loaderData.recipients,
-    discardDraft,
+    discardDraft: discard,
   };
 
   return (
     <CompanyPageTemplate title="Ny e-post">
-      <div className="flex items-center gap-3">
-        <ol aria-label="Steg" className="grid max-w-sm flex-1 grid-cols-3 gap-1">
-          {EMAIL_STEPS.map((item, index) => (
-            <li
-              key={item.id}
-              aria-current={index === stepIndex ? 'step' : undefined}
-              className={cn('h-1 rounded-full', index <= stepIndex ? 'bg-interactive' : 'bg-border')}
-            >
-              <span className="sr-only">{item.label}</span>
-            </li>
-          ))}
-        </ol>
-        <span className="shrink-0 text-sm text-text-secondary">
-          {stepIndex + 1} av {EMAIL_STEPS.length}
-        </span>
-      </div>
-      <h2 ref={stepHeading} tabIndex={-1} className="sr-only">
-        {EMAIL_STEPS[stepIndex].label}
-      </h2>
+      <StepProgress steps={EMAIL_STEPS} current={index} headingRef={headingRef} />
 
       {storageError ? (
         <Notice

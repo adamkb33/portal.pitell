@@ -4,10 +4,10 @@ import { Eye, Mail, Send } from 'lucide-react';
 import { Button, ConfirmDialog, FloatingActionBar, FullScreenSheet, Notice } from '~/ui';
 import { getCampaignDetailHref, pluralize } from '../../../_utils/campaigns';
 import type { EmailCampaignActionResult } from '../company.marketing.email.create.layout';
-import { ChosenRow, EditButton } from '../_components/chosen-row';
+import { ChosenRow, EditButton } from '../../../_create/_components/chosen-row';
+import { PreviewColumns } from '../../../_create/_components/preview-columns';
+import { RecipientsCard } from '../../../_create/_components/recipients-card';
 import { EmailPreview } from '../_components/email-preview';
-import { PreviewColumns } from '../_components/preview-columns';
-import { RecipientsCard } from '../_components/recipients-card';
 import { useEmailDraft } from '../_utils/email-draft-context';
 import { checkDraft, stepHref } from '../_utils/email-flow';
 
@@ -84,6 +84,7 @@ export default function CompanyMarketingEmailCreateSendRoute() {
       </div>
       {nobody ? null : (
         <RecipientsCard
+          channel="EMAIL"
           customers={customers}
           total={recipients}
           excludedUserIds={draft.excludedUserIds}
