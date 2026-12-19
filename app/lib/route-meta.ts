@@ -25,7 +25,7 @@ const ROUTE_TITLE_OVERRIDES: Record<string, string> = {
   'booking.public.appointment.session.contact.collect-email': 'Legg til e-post',
   'booking.public.appointment.session.contact.collect-mobile': 'Legg til mobil',
   'booking.public.appointment.session.employee': 'Velg ansatt',
-  'booking.public.appointment.session.overview': 'Bekreft timebestilling',
+  'booking.public.appointment.session.overview': 'Bestill timen',
   'booking.public.appointment.success': 'Bestilling fullført',
   'booking.public.appointment.cancel': 'Avbestill time',
   'booking.public.appointment.cancel-by-id': 'Avbestill time',

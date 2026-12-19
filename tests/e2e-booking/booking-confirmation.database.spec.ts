@@ -16,27 +16,29 @@ async function appointmentCount(db: import('pg').Pool) {
   return Number(result.rows[0].count);
 }
 
-test('double-clicking "Bekreft timebestilling" creates exactly one appointment', async ({ page, db }) => {
+test('double-clicking "Bestill timen" creates exactly one appointment', async ({ page, db }) => {
   await reachOverview(page, '90000071');
 
   await acceptTerms(page);
 
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).dblclick();
+  await page.getByRole('button', { name: /^Bestill timen/ }).dblclick();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   expect(await appointmentCount(db)).toBe(1);
-  const services = await db.query<{ count: string }>('select count(*)::text as count from booking.appointment_services');
+  const services = await db.query<{ count: string }>(
+    'select count(*)::text as count from booking.appointment_services',
+  );
   expect(services.rows[0].count).toBe('1');
 });
 
 test('going back after confirming and confirming again does not create a second appointment', async ({ page, db }) => {
   await reachOverview(page, '90000072');
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   await page.goBack();
-  const confirm = page.getByRole('button', { name: /Bekreft timebestilling/ });
+  const confirm = page.getByRole('button', { name: /^Bestill timen/ });
   // Depending on how stale the page is, the confirm button is gone or the click is refused. Either way, nothing new.
   if (await confirm.isVisible().catch(() => false)) {
     await confirm.click().catch(() => undefined);
@@ -49,7 +51,7 @@ test('going back after confirming and confirming again does not create a second 
 test('reloading the success page keeps showing the appointment and creates nothing', async ({ page, db }) => {
   await reachOverview(page, '90000073');
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   await page.reload();
@@ -61,7 +63,7 @@ test('reloading the success page keeps showing the appointment and creates nothi
 test('the calendar file starts at the same moment the appointment is stored', async ({ page, db }) => {
   await reachOverview(page, '90000074');
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   const href = await page.getByRole('link', { name: /Legg til i kalender/ }).getAttribute('href');
@@ -83,7 +85,7 @@ test.describe('my appointments', () => {
   async function book(page: Page, mobileNumber: string) {
     await reachOverview(page, mobileNumber);
     await acceptTerms(page);
-    await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+    await page.getByRole('button', { name: /^Bestill timen/ }).click();
     await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
     return Number(new URL(page.url()).searchParams.get('appointmentId'));
   }
@@ -136,7 +138,7 @@ test.describe('desktop customer', () => {
     await selectBookingDetails(page, ['Hårklipp']);
     await completeGuestContact(page, { givenName: 'Desk', familyName: 'Top', mobileNumber: '90000078' });
     await acceptTerms(page);
-    await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+    await page.getByRole('button', { name: /^Bestill timen/ }).click();
     await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
     expect(await appointmentCount(db)).toBe(1);

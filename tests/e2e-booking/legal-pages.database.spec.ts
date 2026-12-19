@@ -47,7 +47,7 @@ test.describe('booking overview', () => {
 
     // The booking is still waiting where the customer left it.
     await expect(page).toHaveURL(/\/overview/);
-    await expect(page.getByRole('button', { name: /Bekreft timebestilling/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /^Bestill timen/ })).toBeDisabled();
   });
 });
 

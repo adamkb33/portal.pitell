@@ -90,7 +90,7 @@ test('guest booking persists verified contact, selected services, appointment, a
 
   await acceptTerms(page);
 
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   const appointmentId = Number(new URL(page.url()).searchParams.get('appointmentId'));
@@ -283,7 +283,7 @@ test('a company with several providers lets the customer choose, and books the o
 
   await acceptTerms(page);
 
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   // Bjørn is booking_profile 3, Anna is 2.
@@ -312,12 +312,12 @@ test('two customers cannot book the same slot', async ({ page, browser, db }) =>
 
     await acceptTerms(page);
 
-    await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+    await page.getByRole('button', { name: /^Bestill timen/ }).click();
     await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
     // The loser is sent back to pick another time rather than into a dead end.
     await acceptTerms(secondPage);
-    await secondPage.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+    await secondPage.getByRole('button', { name: /^Bestill timen/ }).click();
     await secondPage.waitForURL(/\/select-time/);
 
     const appointments = await db.query<{ count: string }>('select count(*)::text as count from booking.appointments');
@@ -357,7 +357,7 @@ test('choosing the same service twice books it with a quantity of two', async ({
 
   await acceptTerms(page);
 
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
 
   const services = await db.query<{ rows_count: string; quantity: string }>(
@@ -375,7 +375,7 @@ test('a customer can cancel their own appointment', async ({ page, db }) => {
   await selectBookingDetails(page, ['Hårklipp']);
   await completeGuestContact(page, { givenName: 'Will', familyName: 'Cancel', mobileNumber: '90000010' });
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   const appointmentId = Number(new URL(page.url()).searchParams.get('appointmentId'));
 
@@ -415,7 +415,7 @@ test('a confirmed booking with an email address records only the skipped email f
     email: 'notified.guest@booking.e2e.invalid',
   });
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   await expect(page.getByText('Vi har sendt bekreftelse på e-post.', { exact: true })).toBeVisible();
   const appointmentId = new URL(page.url()).searchParams.get('appointmentId');
@@ -454,7 +454,7 @@ test('a booking without an email address still succeeds and records only the SMS
   await selectBookingDetails(page, ['Hårklipp']);
   await completeGuestContact(page, { givenName: 'No', familyName: 'Email', mobileNumber: '90000012' });
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   await expect(page.getByText('Vi har sendt bekreftelse på SMS.', { exact: true })).toBeVisible();
   const appointmentId = new URL(page.url()).searchParams.get('appointmentId');

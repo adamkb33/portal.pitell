@@ -78,7 +78,7 @@ export async function completeGuestContact(page: Page, contact: GuestContact) {
 
 /** Ticks the terms box on the overview step. A customer who already accepted the current terms is not asked again. */
 export async function acceptTerms(page: Page) {
-  await expect(page.getByRole('button', { name: /Bekreft timebestilling/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Bestill timen/ })).toBeVisible();
   const terms = page.getByRole('checkbox', { name: /Jeg godtar/ });
   if ((await terms.count()) > 0) {
     await terms.check();

@@ -27,7 +27,7 @@ async function bookAsNewGuest(page: Page, mobileNumber: string) {
   await selectBookingDetails(page, ['Hårklipp']);
   await completeGuestContact(page, { givenName: 'Loyal', familyName: 'Guest', mobileNumber });
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   await expect(page.getByRole('heading', { name: 'Timen er bestilt', exact: true })).toBeVisible();
   // The appointment itself must have loaded, so a missing "free" banner really means "not free".

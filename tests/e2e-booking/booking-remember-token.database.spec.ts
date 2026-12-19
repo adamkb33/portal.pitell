@@ -72,7 +72,7 @@ async function expectSmsStepForExistingCustomer(page: Page, db: Pool) {
 /** The remember token was accepted: the session is attached to the customer and no SMS challenge exists. */
 async function expectAttachedWithoutSms(page: Page, db: Pool) {
   await expect(page).toHaveURL(/\/session\/overview(?:[?]|$)/);
-  await expect(page.getByRole('heading', { name: 'Se over og bekreft', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nesten ferdig', exact: true })).toBeVisible();
   await expect(page.getByText('Returning Customer', { exact: true })).toBeVisible();
 
   const session = await db.query<{ user_id: string }>('select user_id::text from booking.appointment_sessions');
@@ -95,7 +95,7 @@ test('B2 – freshly issued remember token skips SMS without auth cookies', asyn
   await selectBookingDetails(page, ['Hårklipp']);
   await completeGuestContact(page, customer.contact);
   await acceptTerms(page);
-  await page.getByRole('button', { name: 'Bekreft timebestilling', exact: true }).click();
+  await page.getByRole('button', { name: 'Bestill timen', exact: true }).click();
   await expect(page).toHaveURL(/\/appointment\/success\?/);
   await expect(page.getByRole('heading', { name: 'Timen er bestilt', exact: true })).toBeVisible();
 
@@ -127,7 +127,7 @@ test('B2 – freshly issued remember token skips SMS without auth cookies', asyn
 
   await continueAsRememberedCustomer(page);
   await expect(page).toHaveURL(/\/session\/overview(?:[?]|$)/);
-  await expect(page.getByRole('heading', { name: 'Se over og bekreft', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nesten ferdig', exact: true })).toBeVisible();
   await expect(page.getByText('Returning Customer', { exact: true })).toBeVisible();
 
   const session = await db.query<{ session_id: string; user_id: string }>(`

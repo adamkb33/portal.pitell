@@ -34,7 +34,7 @@ async function bookAs(page: Page, contact: Contact) {
   await selectBookingDetails(page, ['Hårklipp']);
   await completeGuestContact(page, contact);
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   return Number(new URL(page.url()).searchParams.get('appointmentId'));
 }

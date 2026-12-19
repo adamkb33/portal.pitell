@@ -24,7 +24,7 @@ test('a reload right after confirming shows the confirmation, not the service li
     (request) => request.isNavigationRequest() && /\/session\/overview(\?|$)/.test(request.url()),
   );
 
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
 
   await overviewReload;
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);

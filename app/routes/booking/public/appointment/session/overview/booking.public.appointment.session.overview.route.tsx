@@ -190,15 +190,29 @@ export default function BookingOverviewPage({ loaderData }: Route.ComponentProps
   const showMarketingEmail = marketingPrompt.showEmail;
   const showMarketingSms = marketingPrompt.showSms;
   const marketingLabel = (template: string) => template.replace('{company}', companyName ?? 'selskapet');
+  // Same rule as the backend: confirmation goes by e-mail when there is one, otherwise by SMS.
+  const confirmationChannel = sessionOverview.user.email?.trim() ? 'e-post' : 'SMS';
+  const footerMessage =
+    termsRequired && !termsAccepted
+      ? 'Godta vilkårene for å bestille timen'
+      : `Du får bekreftelse på ${confirmationChannel} når timen er bestilt.`;
 
+  // Customers took this page for the confirmation: say plainly that nothing is booked until they tap the button.
   return (
-    <BookingStepTemplate label={companyName} title="Se over og bekreft" contentClassName="gap-3">
+    <BookingStepTemplate
+      label={companyName}
+      title="Nesten ferdig"
+      description="Timen er ikke bestilt før du trykker «Bestill timen»."
+      contentClassName="gap-3"
+    >
       <div className="mx-auto grid w-full items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]">
         <div className="space-y-3">
           <section
             aria-label="Valgt tidspunkt"
-            className="rounded-[var(--radius-booking-panel)] border-[length:var(--border-booking-card)] border-booking-border-strong bg-booking-action-muted p-4"
+            // A plain card, not a tinted one: a highlighted date and time read like a booking receipt.
+            className="rounded-[var(--radius-booking-panel)] border-[length:var(--border-booking-card)] border-booking-border bg-booking-surface-raised p-4"
           >
+            <p className="text-sm text-booking-text-muted">Du er i ferd med å bestille</p>
             <h2 className="text-xl font-bold tracking-tight text-booking-text md:text-2xl">{heading}</h2>
             {/* The time is what people must not get wrong: as bold and as large as the date, not muted. */}
             <p className="mt-0.5 flex items-baseline gap-2 text-booking-text">
@@ -364,14 +378,14 @@ export default function BookingOverviewPage({ loaderData }: Route.ComponentProps
             </section>
           ) : null}
 
-          <BookingFooterNav message={termsRequired && !termsAccepted ? 'Godta vilkårene for å bekrefte' : undefined}>
+          <BookingFooterNav message={footerMessage}>
             <BookingActionButton
               type="submit"
               variant="confirm"
               loading={isConfirming}
               disabled={isSubmitting || (termsRequired && !termsAccepted)}
             >
-              {isConfirming ? 'Bekrefter...' : 'Bekreft timebestilling'}
+              {isConfirming ? 'Bestiller timen...' : 'Bestill timen'}
             </BookingActionButton>
           </BookingFooterNav>
         </Form>

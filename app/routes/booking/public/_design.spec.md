@@ -153,7 +153,7 @@ The appointment time is the summary's hero row:
 When more than one service is selected, price and duration appear in a plain `Estimert total` row after `Tjenester`. A single service does not repeat its price in a total row. The final action follows the summary list in normal page flow:
 
 - one short sentence explaining the effect
-- one primary `Bekreft timebestilling` button
+- one primary `Bestill timen` button
 
 The final-action section uses a subtly tinted neutral surface to distinguish commitment from review details. It remains in normal document flow, immediately follows the summary, and must not become sticky or bottom-anchored.
 
@@ -228,4 +228,4 @@ Implementation note:
 2. No hardcoded/non-token colors are introduced in booking-public route code.
 3. Overview uses four plain review sections without an outer card or highlighted total panel.
 4. Each overview section has an accessible contextual edit control.
-5. Overview has one in-flow `Bekreft timebestilling` action and no floating action dock.
+5. Overview has one in-flow `Bestill timen` action and no floating action dock.

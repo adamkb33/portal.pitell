@@ -47,7 +47,7 @@ async function confirmAs(page: Page, mobileNumber: string) {
   }
   await completeGuestContact(page, { givenName: 'Cancel', familyName: mobileNumber, mobileNumber });
   await acceptTerms(page);
-  await page.getByRole('button', { name: /Bekreft timebestilling/ }).click();
+  await page.getByRole('button', { name: /^Bestill timen/ }).click();
   await page.waitForURL(/\/booking\/public\/appointment\/success\?/);
   return Number(new URL(page.url()).searchParams.get('appointmentId'));
 }
